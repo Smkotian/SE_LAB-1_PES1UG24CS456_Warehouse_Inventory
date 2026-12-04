@@ -1,0 +1,83 @@
+digraph WarehouseArchitecture {
+  graph [
+    label="Warehouse Inventory & Pallet Location Tracker\nLogical Component Diagram",
+    labelloc="t",
+    fontsize=22,
+    fontname="Arial",
+    bgcolor="#f8fafc",
+    pad=0.35,
+    nodesep=0.48,
+    ranksep=0.72,
+    splines=polyline,
+    compound=true
+  ];
+  node [shape=box, style="rounded,filled", fontname="Arial", fontsize=11,
+        color="#475569", fillcolor="#ffffff", margin="0.18,0.12"];
+  edge [fontname="Arial", fontsize=9, color="#475569", arrowsize=0.75];
+
+  operator [shape=plaintext, label="Warehouse\nOperator", fontsize=12];
+  supervisor [shape=plaintext, label="Logistics\nSupervisor", fontsize=12];
+  scanner [shape=box, label="Barcode / RFID\nScanner", fillcolor="#fff7ed",
+           color="#ea580c"];
+
+  subgraph cluster_system {
+    label="Warehouse Inventory System";
+    color="#94a3b8";
+    style="rounded";
+    penwidth=1.5;
+
+    subgraph cluster_presentation {
+      label="Presentation";
+      color="#bfdbfe";
+      style="rounded,filled";
+      fillcolor="#eff6ff";
+      fontsize=13;
+      operator_ui [label="Operator Inventory UI"];
+      supervisor_ui [label="Supervisor Dashboard"];
+    }
+
+    api [label="Inventory API /\nUse-Case Coordinator",
+         fillcolor="#dbeafe", color="#2563eb", penwidth=1.4];
+
+    subgraph cluster_services {
+      label="Application Services";
+      color="#bbf7d0";
+      style="rounded,filled";
+      fillcolor="#f0fdf4";
+      fontsize=13;
+      inventory [label="Inventory & Placement\nService"];
+      capacity [label="Rack Capacity\nValidation Service"];
+      search [label="SKU Location\nSearch Service"];
+      movement [label="Stock Movement\nAudit Service"];
+      occupancy [label="Rack Occupancy\nQuery Service"];
+    }
+
+    scanner_adapter [label="Scanner Integration\nAdapter",
+                     fillcolor="#fff7ed", color="#ea580c"];
+    repository [label="Inventory Repository\n(Pallets • Racks • Locations)"];
+    movement_store [label="Movement Log Repository"];
+    database [shape=cylinder, label="Warehouse Data Store\nPallets • Racks • Locations",
+              fillcolor="#f5f3ff", color="#7c3aed"];
+    audit_store [shape=cylinder, label="Durable Movement Log",
+                 fillcolor="#f5f3ff", color="#7c3aed"];
+  }
+
+  operator -> operator_ui [label="inventory operations"];
+  supervisor -> supervisor_ui [label="monitoring"];
+  scanner -> scanner_adapter [label="scan identifier"];
+  operator_ui -> api [label="record / search"];
+  supervisor_ui -> api [label="occupancy query"];
+  scanner_adapter -> api [label="pallet identity"];
+
+  api -> inventory [label="record placement"];
+  api -> search [label="find SKU"];
+  api -> occupancy [label="view rack"];
+  inventory -> capacity [label="check proposed load"];
+  inventory -> repository;
+  inventory -> movement [label="confirmed movement"];
+  occupancy -> repository;
+  search -> repository;
+  movement -> movement_store [label="append movement"];
+  repository -> database [dir=both, label="persist / query"];
+  movement_store -> audit_store [label="durable record"];
+}
